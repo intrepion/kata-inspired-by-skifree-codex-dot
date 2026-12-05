@@ -24,8 +24,13 @@ try {
   testFiles.push(...fs.readdirSync(path.join(tool,'tests')).filter(name=>name.endsWith('.case.mjs')).sort().map(name=>path.join(tool,'tests',name)));
   const hook = JSON.stringify('--import='+path.join(tool,'loader.mjs'));
   run(['--test',...testFiles],{KATA_COVERAGE_RUN:raw,NODE_OPTIONS:[env.NODE_OPTIONS,hook].filter(Boolean).join(' ')});
+  if(process.env.RIME_RUN_COVERAGE_BROWSER==='1'){
+    run([path.join(tool,'browser-check.mjs'),raw,temporary]);
+  }
   run([path.join(tool,'report.mjs'),raw,report]);
   console.log('Coverage data:',report);
 } finally {
   fs.rmSync(raw,{recursive:true,force:true});
+  const browser=path.join(temporary,'instrumented-dist');
+  if(fs.existsSync(browser))fs.rmSync(browser,{recursive:true,force:true});
 }

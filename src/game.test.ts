@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { Run } from "./game";
+import { Run, finishDistance } from "./game";
 test("a paused run does not travel or consume time", () => {
   const r = new Run("slalom", 7);
   r.pause();
@@ -171,4 +171,29 @@ test("jump command ignores pause and completed results", () => {
   r.jump();
   r.advance({ steer: 1, jump: true }, 1);
   expect(r.state).toEqual(state);
+});
+
+test("a recovery shield prevents launching a hop, and a bad steering value acts neutral", () => {
+  const neutral = new Run("slalom", 42);
+  const invalid = new Run("slalom", 42);
+  for (const r of [neutral, invalid]) {
+    r.state.immunity = 1;
+    r.jump();
+    expect(r.state.air).toBe(0);
+  }
+  neutral.advance({ steer: 0 }, 0.2);
+  invalid.advance({ steer: Number.NaN }, 0.2);
+  expect(invalid.state).toEqual(neutral.state);
+});
+
+test("pausing a completed run cannot change the result or restart the clock", () => {
+  const r = new Run("slalom", 42);
+  r.state.distance = finishDistance("slalom") - 1;
+  r.state.chase = "escaped";
+  // A bounded advance crosses the refuge at its ordinary course endpoint.
+  r.advance({ steer: 0, tuck: true }, 0.2);
+  expect(r.state.status).toBe("result");
+  const done = { ...r.state };
+  r.pause();
+  expect(r.state).toEqual(done);
 });
